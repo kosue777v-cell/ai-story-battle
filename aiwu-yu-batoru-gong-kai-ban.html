@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AI物語バトル 公開版</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+    </style>
+    <style>
+      :root{
+        --paper:#f6efdc; --paper2:#efe5c9; --ink:#211a12; --ink-soft:#5a4f3d;
+        --red:#b3271e; --red-bg:#f3d9d2; --blue:#1e4f86; --blue-bg:#d7e2ee;
+        --ai-bg:#e9e2cd; --line:#c9b992; --card:#fbf7ea; --shadow:#211a12;
+        --gold:#a87b1f; --ok:#2e6b34; --err:#a11f16;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --paper:#221d15; --paper2:#2a2417; --ink:#f0e7d0; --ink-soft:#c4b694;
+          --red:#e0685e; --red-bg:#4a2622; --blue:#7aa8d8; --blue-bg:#26374a;
+          --ai-bg:#332c1e; --line:#5c5138; --card:#2b2519; --shadow:#000;
+          --gold:#d9ab4a; --ok:#8fce96; --err:#ff9a8a;
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--paper); color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+        line-height:1.7;
+      }
+      .serif{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","YuMincho","Yu Mincho","MS PMincho",serif; }
+      .wrap{ max-width:760px; margin:0 auto; padding:0 16px 64px; }
+      .screen{ display:none; }
+      .screen.active{ display:block; }
+
+      /* ===== masthead ===== */
+      .masthead{ border-bottom:4px double var(--ink); padding:18px 0 10px; margin-bottom:18px; }
+      .masthead .kicker{ display:flex; justify-content:space-between; font-size:12px; letter-spacing:.18em; color:var(--ink-soft); }
+      h1.title{ font-family:"Hiragino Mincho ProN","YuMincho","Yu Mincho",serif; font-weight:800;
+        font-size:clamp(34px,9vw,54px); line-height:1.15; margin:6px 0 4px; letter-spacing:.04em; }
+      .title .batoru{ color:var(--red); }
+      .tagline{ font-size:14px; color:var(--ink-soft); margin:0; }
+      .vs-strip{ display:flex; gap:0; margin:16px 0 0; border:2.5px solid var(--ink); box-shadow:5px 5px 0 var(--shadow); }
+      .vs-strip .corner{ flex:1; padding:8px 12px; font-weight:700; font-size:14px; }
+      .vs-strip .corner.a{ background:var(--red); color:#fff; }
+      .vs-strip .corner.b{ background:var(--blue); color:#fff; text-align:right; }
+      .vs-strip .vs{ width:52px; display:flex; align-items:center; justify-content:center; background:var(--card);
+        font-family:"Hiragino Mincho ProN",serif; font-weight:800; font-size:20px; }
+
+      /* ===== generic blocks ===== */
+      .card{ background:var(--card); border:2px solid var(--ink); box-shadow:5px 5px 0 var(--shadow); padding:16px; margin:0 0 18px; }
+      .card h2{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-size:20px; margin:0 0 8px; border-bottom:1.5px solid var(--line); padding-bottom:6px; }
+      label.flabel{ display:block; font-size:13px; font-weight:700; letter-spacing:.06em; margin:10px 0 4px; }
+      input[type=text], input[type=password], textarea, select{
+        width:100%; padding:10px 12px; font-size:16px; color:var(--ink);
+        background:var(--paper); border:2px solid var(--ink); border-radius:0; font-family:inherit;
+      }
+      textarea{ resize:vertical; }
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        font-family:inherit; font-weight:800; font-size:16px; cursor:pointer;
+        border:2.5px solid var(--ink); border-radius:0; padding:10px 18px; min-height:48px;
+        background:var(--card); color:var(--ink); box-shadow:4px 4px 0 var(--shadow);
+        text-decoration:none; user-select:none; -webkit-tap-highlight-color:transparent;
+      }
+      .btn:active{ transform:translate(2px,2px); box-shadow:2px 2px 0 var(--shadow); }
+      .btn.primary{ background:var(--red); color:#fff; }
+      .btn.blue{ background:var(--blue); color:#fff; }
+      .btn.gold{ background:var(--gold); color:#fff; }
+      .btn.block{ display:flex; width:100%; }
+      .btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+      .btn.small{ font-size:14px; min-height:40px; padding:6px 12px; box-shadow:3px 3px 0 var(--shadow); }
+      .row{ display:flex; gap:10px; flex-wrap:wrap; }
+      .row > *{ flex:1; }
+      .note{ font-size:13px; color:var(--ink-soft); }
+      .err{ color:var(--err); font-weight:700; font-size:14px; }
+      details.settings{ border:2px solid var(--ink); background:var(--card); padding:10px 14px; margin-bottom:18px; box-shadow:5px 5px 0 var(--shadow); }
+      details.settings summary{ font-weight:800; cursor:pointer; padding:6px 0; }
+      .rules{ counter-reset:rule; margin:0; padding:0; list-style:none; }
+      .rules li{ padding:8px 0 8px 44px; position:relative; border-bottom:1px dashed var(--line); }
+      .rules li:last-child{ border-bottom:none; }
+      .rules li::before{ counter-increment:rule; content:counter(rule);
+        position:absolute; left:0; top:8px; width:30px; height:30px; border:2px solid var(--ink); border-radius:50%;
+        display:flex; align-items:center; justify-content:center; font-weight:800; font-family:"Hiragino Mincho ProN",serif; background:var(--paper); }
+
+      /* ===== setup ===== */
+      .theme-box{ border:2.5px solid var(--ink); background:var(--paper2); padding:14px; }
+      .theme-box .theme-text{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-size:19px; font-weight:700; line-height:1.6; margin:4px 0 10px; }
+      .dir-cards{ display:flex; gap:0; border:2.5px solid var(--ink); box-shadow:5px 5px 0 var(--shadow); margin:8px 0; }
+      .dir-card{ flex:1; padding:12px; min-width:0; }
+      .dir-card.a{ background:var(--red-bg); border-right:2.5px solid var(--ink); }
+      .dir-card.b{ background:var(--blue-bg); }
+      .dir-card .corner-label{ font-size:12px; font-weight:800; letter-spacing:.12em; }
+      .dir-card.a .corner-label{ color:var(--red); }
+      .dir-card.b .corner-label{ color:var(--blue); }
+      .dir-card .dir-name{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-weight:800; font-size:17px; line-height:1.45; margin-top:2px; word-break:break-word; }
+      .dir-card .player-name{ font-size:13px; color:var(--ink-soft); margin-top:4px; }
+      .roomcode{ font-family:"Hiragino Mincho ProN",serif; font-size:44px; font-weight:800; letter-spacing:.22em; text-align:center;
+        border:3px dashed var(--ink); padding:10px 4px 10px 12px; background:var(--paper2); margin:10px 0; }
+      .waiting{ text-align:center; padding:18px 0 6px; }
+      .waiting .pulse{ display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--gold); margin-right:8px; animation:pulse 1.2s infinite; }
+      @keyframes pulse{ 0%,100%{ transform:scale(1); opacity:1;} 50%{ transform:scale(1.5); opacity:.5;} }
+      @media (prefers-reduced-motion: reduce){ .waiting .pulse{ animation:none; } .stamp{ transform:rotate(-8deg) !important; } }
+
+      /* ===== game ===== */
+      .theme-bar{ position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:3px solid var(--ink);
+        margin:0 -16px; padding:8px 16px; box-shadow:0 3px 0 rgba(0,0,0,.12); }
+      .theme-bar .tb-label{ font-size:11px; font-weight:800; letter-spacing:.2em; color:var(--gold); }
+      .theme-bar .tb-text{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-weight:700; font-size:15px; line-height:1.45;
+        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+      .theme-bar .tb-dirs{ font-size:12px; margin-top:2px; display:flex; gap:10px; flex-wrap:wrap; }
+      .tb-dirs .da{ color:var(--red); font-weight:700; } .tb-dirs .db{ color:var(--blue); font-weight:700; }
+      .turn-banner{ margin:16px 0 12px; border:2.5px solid var(--ink); padding:10px 14px; box-shadow:4px 4px 0 var(--shadow);
+        font-weight:800; font-size:17px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+      .turn-banner.a{ background:var(--red-bg); } .turn-banner.b{ background:var(--blue-bg); } .turn-banner.ai{ background:var(--ai-bg); }
+      .turn-banner .hand{ font-family:"Hiragino Mincho ProN",serif; font-size:14px; border:2px solid var(--ink); padding:2px 10px; background:var(--card); white-space:nowrap; }
+      .manuscript{
+        border:2px solid var(--ink); background:var(--card); box-shadow:5px 5px 0 var(--shadow); padding:6px 0; margin-bottom:16px;
+        background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--line) 35px, var(--line) 36px);
+      }
+      .entry{ padding:12px 16px 14px; border-bottom:1.5px dashed var(--line); }
+      .entry:last-child{ border-bottom:none; }
+      .entry .who{ display:inline-block; font-size:12px; font-weight:800; letter-spacing:.08em; padding:2px 10px; border:2px solid var(--ink); margin-bottom:6px; }
+      .entry.a .who{ background:var(--red); color:#fff; }
+      .entry.b .who{ background:var(--blue); color:#fff; }
+      .entry.ai .who{ background:var(--ink); color:var(--paper); }
+      .entry .body{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-size:16.5px; line-height:1.85; white-space:pre-wrap; word-break:break-word; }
+      .entry.ai .body{ color:var(--ink); }
+      .ai-writing{ text-align:center; padding:16px; font-weight:800; }
+      .ai-writing .dots::after{ content:""; animation:dots 1.2s steps(4) infinite; }
+      @keyframes dots{ 0%{content:"";} 25%{content:"・";} 50%{content:"・・";} 75%{content:"・・・";} }
+      .composer{ border:2.5px solid var(--ink); background:var(--card); box-shadow:5px 5px 0 var(--shadow); padding:14px; }
+      .composer .char-count{ text-align:right; font-size:12px; color:var(--ink-soft); }
+      .composer textarea{ min-height:96px; font-size:16px; line-height:1.7; }
+      .spectate{ text-align:center; padding:14px; border:2px dashed var(--line); color:var(--ink-soft); font-weight:700; }
+
+      /* ===== result ===== */
+      .result-head{ text-align:center; padding:10px 0 2px; position:relative; }
+      .stamp{ display:inline-block; border:4px solid var(--red); color:var(--red); border-radius:8px;
+        font-family:"Hiragino Mincho ProN","YuMincho",serif; font-weight:800; font-size:30px; padding:6px 22px;
+        transform:rotate(-8deg); letter-spacing:.1em; background:color-mix(in srgb, var(--paper) 82%, transparent); margin:8px 0; }
+      .stamp.blue{ border-color:var(--blue); color:var(--blue); }
+      .winner-name{ font-family:"Hiragino Mincho ProN","YuMincho",serif; font-size:26px; font-weight:800; margin:6px 0 2px; }
+      .tug{ display:flex; height:34px; border:2.5px solid var(--ink); box-shadow:4px 4px 0 var(--shadow); margin:12px 0 4px; overflow:hidden; }
+      .tug .ta{ background:var(--red); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; transition:width .8s ease; min-width:44px; }
+      .tug .tb{ background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; flex:1; }
+      .tug-labels{ display:flex; justify-content:space-between; font-size:13px; font-weight:700; }
+      .reason{ border-left:none; background:var(--paper2); border:2px solid var(--ink); padding:12px 14px; font-size:15px; }
+      .toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:var(--paper);
+        padding:10px 18px; font-weight:700; font-size:14px; z-index:99; display:none; max-width:92vw; text-align:center; border:2px solid var(--paper); }
+      footer.colophon{ border-top:4px double var(--ink); margin-top:28px; padding-top:10px; font-size:12px; color:var(--ink-soft); text-align:center; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ============ HOME ============ -->
+      <section id="screen-home" class="screen active">
+        <header class="masthead">
+          <div class="kicker"><span>文芸対戦紙</span><span>二人専用</span></div>
+          <h1 class="title">AI物語<span class="batoru">バトル</span></h1>
+          <p class="tagline">AIを挟んで交互に小説を書き、自分の「作風・方向性」に物語を染め上げた方の勝ち。リンクとルームコードで、離れていても対戦できる。</p>
+          <div class="vs-strip" aria-hidden="true">
+            <div class="corner a">赤コーナー</div>
+            <div class="vs">対</div>
+            <div class="corner b">青コーナー</div>
+          </div>
+        </header>
+
+        <div class="card">
+          <h2>対戦の始め方</h2>
+          <label class="flabel" for="player-name">あなたの名前（表示名）</label>
+          <input type="text" id="player-name" maxlength="12" placeholder="例：るうい" autocomplete="off" />
+          <div style="height:14px"></div>
+          <button class="btn primary block" id="btn-create">ルームを作る（ホストになる）</button>
+          <div style="height:10px"></div>
+          <label class="flabel" for="join-code">招待された人は、もらったコードを入力</label>
+          <div class="row">
+            <input type="text" id="join-code" maxlength="6" placeholder="6文字コード" autocomplete="off" style="text-transform:uppercase; letter-spacing:.2em; font-weight:800;" />
+            <button class="btn blue" id="btn-join" style="flex:0 0 42%;">ルームに参加</button>
+          </div>
+          <div style="height:10px"></div>
+          <button class="btn block" id="btn-local">同じ端末で2人対戦（渡し合い）</button>
+          <p class="note">招待リンク対応：このページのURLの末尾に <b>?room=コード</b> を付けたリンクを開くと、ルームコードが自動で入力されます。あとは名前を入れて「ルームに参加」を押すだけです。</p>
+          <p class="err" id="home-error" style="display:none"></p>
+        </div>
+
+        <div class="card">
+          <h2>遊び方</h2>
+          <ol class="rules">
+            <li>お題と、対立する2つの方向性（作風）が決まる。赤は方向性A、青は方向性Bを担当。</li>
+            <li>進行は <b>A → AI → B → AI</b> の繰り返し。1回200文字以内で、自分の色の濃い文章を置くほど、続きを書くAIもその作風に染まっていく。</li>
+            <li>最後はAIが物語を完結させ、全体の作風がどちらの方向性に寄ったかで判定。理由も発表される。</li>
+          </ol>
+        </div>
+
+        <details class="settings" id="settings-panel">
+          <summary>AI・接続の設定（任意）</summary>
+          <label class="flabel" for="api-key">Gemini APIキー（未入力ならデモモード）</label>
+          <input type="password" id="api-key" placeholder="Google AI Studioで発行したキー" autocomplete="off" />
+          <p class="note">キーはこのタブを開いている間だけ保持され、どこにも送信・保存されません（Gemini APIへの呼び出しにのみ使用）。未入力の場合はダミー文章のデモモードで全ての流れを試せます。</p>
+          <label class="flabel" for="api-model">Geminiモデル名</label>
+          <input type="text" id="api-model" value="gemini-2.5-flash-lite" autocomplete="off" />
+          <label class="flabel" for="fb-config">Firebase設定 JSON（リモート対戦の本番同期用・任意）</label>
+          <textarea id="fb-config" rows="4" placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'></textarea>
+          <p class="note">GitHub Pagesに公開する本番版では、ここに自分のFirebaseプロジェクト設定を入れると Firestore で別端末同士が同期します。未入力の場合は、同じブラウザの別タブ同士で試せるデモ同期になります。</p>
+          <button class="btn small gold" id="btn-save-settings">設定を反映</button>
+          <span class="note" id="settings-saved" style="margin-left:8px;"></span>
+        </details>
+
+        <footer class="colophon">AI物語バトル ― 二人で紡ぐ、作風の綱引き。</footer>
+      </section>
+
+      <!-- ============ LOBBY / SETUP ============ -->
+      <section id="screen-lobby" class="screen">
+        <header class="masthead">
+          <div class="kicker"><span id="lobby-mode-label">対戦準備</span><span>文芸対戦紙</span></div>
+          <h1 class="title serif" style="font-size:30px;">対戦カード</h1>
+        </header>
+
+        <div class="card" id="room-info-card">
+          <h2>ルームコード</h2>
+          <div class="roomcode" id="room-code-display">――――――</div>
+          <div class="row">
+            <button class="btn small" id="btn-copy-code">コードをコピー</button>
+            <button class="btn small" id="btn-copy-invite">招待文をコピー</button>
+          </div>
+          <div class="waiting" id="lobby-waiting">
+            <p><span class="pulse"></span><span id="lobby-waiting-text">相手の参加を待っています…</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>お題</h2>
+          <div class="theme-box">
+            <div class="note">有名な小説・ドラマの前提から100本</div>
+            <p class="theme-text" id="setup-theme-text">（まだ決まっていません）</p>
+            <div class="row" id="theme-controls">
+              <button class="btn small primary" id="btn-draw-theme">お題を引く</button>
+              <button class="btn small" id="btn-theme-manual-toggle">自分で書く</button>
+            </div>
+            <div id="theme-manual-wrap" style="display:none; margin-top:10px;">
+              <input type="text" id="theme-manual" maxlength="80" placeholder="お題を自由に入力" />
+            </div>
+          </div>
+
+          <h2 style="margin-top:20px;">方向性 ― 分野の違う二つの作風</h2>
+          <div class="dir-cards">
+            <div class="dir-card a">
+              <div class="corner-label">赤コーナー ・ 方向性A</div>
+              <div class="dir-name" id="setup-dir-a">―</div>
+              <div class="player-name" id="setup-name-a">プレイヤーA</div>
+            </div>
+            <div class="dir-card b">
+              <div class="corner-label">青コーナー ・ 方向性B</div>
+              <div class="dir-name" id="setup-dir-b">―</div>
+              <div class="player-name" id="setup-name-b">プレイヤーB</div>
+            </div>
+          </div>
+          <div class="row" id="dir-controls">
+            <button class="btn small blue" id="btn-draw-dir">方向性ペアを引く</button>
+            <button class="btn small" id="btn-dir-manual-toggle">自分で決める</button>
+          </div>
+          <div id="dir-manual-wrap" style="display:none; margin-top:10px;">
+            <label class="flabel" for="dir-manual-a">方向性A（赤の作風）</label>
+            <input type="text" id="dir-manual-a" maxlength="40" placeholder="例：官能小説" />
+            <label class="flabel" for="dir-manual-b">方向性B（青の作風）</label>
+            <input type="text" id="dir-manual-b" maxlength="40" placeholder="例：コロコロ風ギャグ漫画" />
+          </div>
+
+          <label class="flabel" for="rounds-select">ラウンド数（各プレイヤーの入力回数）</label>
+          <select id="rounds-select">
+            <option value="2">2ラウンド（短め）</option>
+            <option value="3" selected>3ラウンド（標準）</option>
+            <option value="4">4ラウンド（長め）</option>
+          </select>
+
+          <div style="height:16px"></div>
+          <button class="btn primary block" id="btn-start">対戦開始</button>
+          <p class="err" id="lobby-error" style="display:none"></p>
+          <p class="note" id="lobby-guest-note" style="display:none">設定はホスト側で行われ、ここに自動で反映されます。ホストが開始すると対戦が始まります。</p>
+        </div>
+
+        <button class="btn block" id="btn-leave-lobby">トップに戻る</button>
+      </section>
+
+      <!-- ============ GAME ============ -->
+      <section id="screen-game" class="screen">
+        <div class="theme-bar">
+          <div class="tb-label">お題</div>
+          <div class="tb-text" id="game-theme-text">―</div>
+          <div class="tb-dirs">
+            <span class="da" id="game-dir-a">赤：―</span>
+            <span class="db" id="game-dir-b">青：―</span>
+          </div>
+        </div>
+
+        <div class="turn-banner ai" id="turn-banner">
+          <span id="turn-banner-text">準備中…</span>
+          <span class="hand" id="turn-hand">第1手</span>
+        </div>
+
+        <div class="manuscript" id="story-list"></div>
+
+        <div class="ai-writing" id="ai-writing" style="display:none">AIが書いています<span class="dots"></span></div>
+
+        <div class="composer" id="composer">
+          <label class="flabel" id="composer-label" for="story-input">あなたの文章（200文字以内）</label>
+          <textarea id="story-input" maxlength="200" placeholder="物語の続きを書いて、自分の作風に染めよう"></textarea>
+          <div class="char-count"><span id="char-count">0</span> / 200</div>
+          <p class="err" id="game-error" style="display:none"></p>
+          <button class="btn primary block" id="btn-submit">この文章でターンを進める</button>
+          <div id="ai-error-wrap" style="display:none; margin-top:10px;">
+            <p class="err" id="ai-error-text"></p>
+            <button class="btn small gold" id="btn-retry-ai">AIのターンをリトライ</button>
+          </div>
+        </div>
+        <div class="spectate" id="spectate" style="display:none">相手のターンです。物語の行方を見守ろう。</div>
+
+        <div style="height:14px"></div>
+        <button class="btn block" id="btn-quit-game">対戦をやめてトップへ</button>
+      </section>
+
+      <!-- ============ RESULT ============ -->
+      <section id="screen-result" class="screen">
+        <header class="masthead">
+          <div class="kicker"><span>判定発表</span><span>文芸対戦紙</span></div>
+          <h1 class="title serif" style="font-size:30px;">決着</h1>
+        </header>
+
+        <div class="card">
+          <div class="result-head">
+            <div class="stamp" id="result-stamp">赤の勝ち</div>
+            <div class="winner-name" id="result-winner">―</div>
+            <p class="note" id="result-dir-line" style="margin:2px 0 0;"></p>
+          </div>
+          <div class="tug" aria-label="方向性への寄り具合">
+            <div class="ta" id="tug-a" style="width:50%">50%</div>
+            <div class="tb" id="tug-b">50%</div>
+          </div>
+          <div class="tug-labels"><span id="tug-label-a">方向性A</span><span id="tug-label-b">方向性B</span></div>
+          <div style="height:12px"></div>
+          <div class="reason" id="result-reason">―</div>
+        </div>
+
+        <div class="card">
+          <h2>完成した物語</h2>
+          <p class="note" id="result-theme-line"></p>
+          <div class="manuscript" id="result-story" style="box-shadow:none;"></div>
+          <div class="row">
+            <button class="btn small" id="btn-copy-story">物語をコピー</button>
+            <button class="btn small primary" id="btn-again">もう一度遊ぶ</button>
+          </div>
+        </div>
+
+        <button class="btn block" id="btn-result-home">トップに戻る</button>
+      </section>
+
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= データ ================= */
+/* お題100本：有名な小説の前提50本 ＋ 2020〜2026年のドラマの前提50本（作品名ではなく設定を一文で） */
+var THEMES = [
+  /* --- 小説 50 --- */
+  "記憶が80分しか持たない数学者と、彼の家に通う家政婦とその息子の穏やかな日々",
+  "数学教師が、かつての教え子を守るために完全犯罪の仕組みを組み立てる",
+  "雪深い山荘に集まった人々のあいだで起きる、密室の連続事件",
+  "十角形の館が建つ孤島で、大学生たちが一人ずつ姿を消していく",
+  "鏡の中の城に集められた、学校に行けない7人の中学生たち",
+  "死んだはずの恋人から、十年後に届いた一通の手紙",
+  "コーヒーが冷めないうちだけ過去に戻れる、不思議な喫茶店の席",
+  "戦争末期、特攻に散る青年と、彼を見送る人々の最期の日々",
+  "走ることしか取り柄のない高校生が、駅伝で仲間と襷をつなぐ",
+  "箱根駅伝を目指す大学生ランナーたちの、汗と涙の一年間",
+  "図書館で働く青年が、本にまつわる人々の悩みを解きほぐしていく",
+  "夜しか開かないコンビニに集まる、訳ありの客たち",
+  "余命わずかな少女と、彼女の願いを叶えようとする同級生",
+  "病院の屋上で出会った、余命宣告を受けた少年と少女",
+  "転校生の少女が、クラスの「空気」を読みすぎて疲れてしまう日々",
+  "いじめをきっかけに、クラス全員が無言でつながる奇妙な連帯",
+  "村の掟に縛られた少女が、外の世界に憧れて禁忌を破る",
+  "海辺の町で拾った不思議な卵から生まれた生き物と、少年の夏休み",
+  "ロボットと暮らすのが当たり前の近未来、感情を持ち始めた一体のロボット",
+  "AIが人間の仕事を奪った世界で、最後の小説家が物語を書き続ける",
+  "月面基地でたった一人、地球からの通信を待ち続ける通信士",
+  "火星移住計画に選ばれた家族が、地球に残したものと向き合う",
+  "亡くなった妻の記憶を移植された夫が、新しい妻と暮らし始める",
+  "夢を売る店で、客が夢の代償として大切な記憶を差し出していく",
+  "眠ると別人格になる青年と、彼を記録し続ける精神科医",
+  "双子の姉妹が入れ替わって生活し、それぞれの人生を生き直す",
+  "影が薄いことを悩む青年が、存在感を取り戻すために旅に出る",
+  "声を失った歌手が、手話と出会って新しい表現を見つける",
+  "落ちぶれた元天才棋士が、田舎の将棋道場で一人の少年と出会う",
+  "プロを目指す高校生棋士と、彼を取り巻く大人たちの群像劇",
+  "剣道に打ち込む女子高生たちが、全国大会を目指す夏",
+  "弱小吹奏楽部が、新任顧問のもとで全国大会を目指す",
+  "合唱部の歌声が、時を超えて過去の生徒たちと重なり合う",
+  "廃部寸前の天文部が、星を見ることでそれぞれの悩みと向き合う",
+  "料理が得意な祖母の食堂を、孫が継ぐかどうかで揺れる家族",
+  "ラーメン屋の二代目が、父の味を超える一杯を探す修業の日々",
+  "パン屋を営む夫婦と、常連客たちの小さな事件簿",
+  "老舗旅館の若女将が、経営危機と家族の確執に立ち向かう",
+  "離婚した夫婦が、子どものためにもう一度だけ家族のふりをする",
+  "シングルマザーと、近所に住む元ヤクザの不思議な交流",
+  "認知症の父の記憶をたどるため、息子が家族のアルバムを作り直す",
+  "戦時中の手紙が、現代の曾孫の恋愛を後押しする",
+  "満員電車で痴漢と間違われた男が、真犯人を探して走り回る",
+  "冤罪で服役した男が出所し、真実を知る人々を訪ね歩く",
+  "殺人事件の容疑者全員が、それぞれ違う「真実」を語る法廷",
+  "探偵が、依頼人の死後に届いた謎の依頼を追いかける",
+  "古書店の店主が、本に挟まれた手紙から半世紀前の恋を追う",
+  "引退した名優が、最後の舞台で自分の人生と向き合う",
+  "書くことをやめた小説家が、一人の読者の手紙に背中を押される",
+  "中学受験に全てを懸ける家族と、カリスマ塾講師の駆け引き",
+  /* --- ドラマ（2020〜2026） 50 --- */
+  "銀行員が、理不尽な上司たちに「倍返し」で立ち向かう",
+  "人生を何度もやり直す女性が、同じ一生を繰り返しながら生き方を変えていく",
+  "賞金を懸けたデスゲームに参加した、多額の借金を抱えた人々",
+  "北朝鮮に不時着した財閥令嬢と、彼女を匿う軍人の恋",
+  "財閥家の末息子に転生した男が、自分を陥れた一族に復讐する",
+  "自閉スペクトラム症の新人弁護士が、大手法律事務所で成長していく",
+  "田舎の歯科医院長と、ソウルから来た女性が出会う海辺の町の日常",
+  "ウェブ漫画家を目指す元柔道選手と、エリート会社員の恋と仕事",
+  "フェンシング選手と記者、25歳と21歳のすれ違いながら育つ恋",
+  "結婚を偽装した契約夫婦が、本物の感情に揺れていく",
+  "事故で記憶を失った夫が、妻ともう一度恋に落ちる",
+  "大病院の外科医たちが、田舎の分院で医療と向き合う日々",
+  "天才外科医と、彼に振り回される病院の仲間たちの医療騒動",
+  "法医学者が、解剖から死者の最期の声を聞き取っていく",
+  "未解決事件を追う刑事とプロファイラーのコンビが、凶悪犯に迫る",
+  "サイコパスの脳を持つ青年と、彼を追うベテラン刑事の対決",
+  "少年事件を担当する判事が、厳罰化を訴えながら少年たちと向き合う",
+  "軍の脱走兵を追う追跡チームの、過酷な任務の日々",
+  "ゾンビが蔓延する高校で、生徒たちが生き延びるために戦う",
+  "地獄行きを宣告する謎の存在が現れる世界で、人々が狂っていく",
+  "麻薬組織に潜入した捜査官の、危うい二重生活",
+  "高校生が殺人事件の容疑者になり、学校中が疑心暗鬼になる",
+  "梨泰院で店を開いた青年が、大きな挫折から這い上がる復活劇",
+  "スタートアップに集まった若者たちが、成功と恋を掴もうとする",
+  "広告代理店の女性が、業界のトップを目指して駆け上がる",
+  "チェロ奏者から指揮者になった女性が、オーケストラと謎に向き合う",
+  "結婚情報会社を舞台に、条件と本音のあいだで揺れる大人たちの恋",
+  "気象庁で働く人々の、天気と恋の予報が外れていく日々",
+  "田舎町に左遷されたエリート検事が、町の事件を解決していく",
+  "女子刑務所を舞台に、看守と受刑者たちの知られざる日常",
+  "プロ野球の万年最下位チームで戦う、球団フロント職員の仕事",
+  "双子の兄弟が入れ替わり、片方の人生と事件を引き受ける",
+  "声優を目指す若者たちと、ラジオ局で働く人々の青春",
+  "離婚弁護士の女性が、依頼人の人生と自分の過去に向き合う",
+  "国会議員の妻として生きる女性が、政治の裏側で野心を燃やす",
+  "元アイドルの女性と、田舎で暮らす青年の静かな恋の始まり",
+  "推しのアイドルと同じ高校に通うことになった、熱狂的ファンの女子高生",
+  "バドミントン実業団チームで、夢を諦めきれない選手たちが奮闘する",
+  "悪役令嬢に転生した女性が、破滅エンドを回避しようと奮闘する",
+  "漫画の世界に入り込んだ女子高生が、脇役の青年と恋に落ちる",
+  "前世の記憶を持つ女性が、19回目の人生で初恋の人と再会する",
+  "九尾狐の男と、彼を追うテレビプロデューサーのファンタジーロマンス",
+  "幽霊が見える青年が、霊たちの未練を晴らすホテルで働く",
+  "財閥令嬢と平凡な会社員、身分違いの二人が織りなす王道ラブコメ",
+  "目覚めたら最強の能力者だった青年が、世界の危機に立ち向かう",
+  "離婚専門チームで働く弁護士夫婦が、他人の夫婦の修羅場を解決していく",
+  "獣医と警察官、ソウルの下町で繰り広げるほのぼのした日々",
+  "引退した伝説の殺し屋が、普通の父親として家族を守る",
+  "100歳の資産家が若い執事に財産を託し、一族が騒然となる遺産相続騒動",
+  "韓国ドラマの制作現場で働く人々の、笑いと涙の裏側"
+];
+
+/* 方向性ペア16組：分野そのものが違う組み合わせ */
+var DIR_PAIRS = [
+  ["官能小説", "コロコロ風ギャグ漫画"],
+  ["本格ミステリー", "スポーツ実況中継"],
+  ["ホラー映画", "料理レシピ番組"],
+  ["純文学", "ラップバトル"],
+  ["耽美BL小説", "プロレス実況"],
+  ["メルヘン絵本", "経済新聞の社説"],
+  ["恋愛リアリティショー", "学術論文"],
+  ["時代劇", "サイバーパンクSF"],
+  ["少女漫画", "戦場ドキュメンタリー"],
+  ["ハードボイルド探偵小説", "女子アナの食レポ"],
+  ["怪談", "テレビショッピング通販"],
+  ["青春部活漫画", "法廷尋問"],
+  ["ファンタジー冒険譚", "業務報告書"],
+  ["ドロドロ昼ドラ愛憎劇", "子ども向け教育番組"],
+  ["サイコスリラー", "観光ガイドブック"],
+  ["任侠映画", "ファミリー向けミュージカル"]
+];
+
+/* ================= 設定（このタブ内でのみ保持） ================= */
+var settings = { apiKey: "", model: "gemini-2.5-flash-lite", fbConfig: null };
+
+/* ================= ユーティリティ ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function rand(n){ return Math.floor(Math.random() * n); }
+function pick(arr){ return arr[rand(arr.length)]; }
+function showScreen(name){
+  var ids = ["home","lobby","game","result"];
+  for (var i=0;i<ids.length;i++){ $("screen-"+ids[i]).classList.toggle("active", ids[i]===name); }
+  window.scrollTo(0,0);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.style.display="none"; }, 2600);
+}
+function copyText(text, doneMsg){
+  function done(){ toast(doneMsg || "コピーしました"); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+  } else { fallback(); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e){ toast("コピーできませんでした"); }
+    document.body.removeChild(ta);
+  }
+}
+function makeCode(){
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "";
+  for (var i=0;i<6;i++){ s += chars.charAt(rand(chars.length)); }
+  return s;
+}
+</script>
+
+<script>
+"use strict";
+/* ================= ゲーム状態 ================= */
+var G = null; // ゲーム状態（ホストが正を持つ）
+var myRole = null; // 'A' | 'B' | null(ローカル)
+var transport = null; // リモート同期オブジェクト
+
+function newGameState(mode, code){
+return {
+mode: mode, code: code || "",
+phase: "setup", // setup | playing | finished
+theme: "", dirA: "", dirB: "", rounds: 3,
+names: { A: "", B: ""},
+joined: { A: false, B: false},
+entries: [], // {who:'A'|'B'|'AI', text, final?:bool}
+seq: [], pos: 0, // 進行列と現在位置
+aiBusy: false,
+result: null // {winner, pctA, reason, ending}
+};
+}
+function buildSeq(rounds){
+var seq = [];
+for (var i=0;i<rounds;i++){ seq.push("A","AI","B","AI");}
+return seq;
+}
+function currentTurn(){ return G && G.seq? G.seq[G.pos]: null;}
+function isFinalAiTurn(){ return G.pos === G.seq.length - 1;}
+function handNumber(){ return G.pos + 1;} // 第○手（AI手番も含む通し番号）
+
+/* 物語全文テキスト */
+function storyText(){
+if (!G) return "";
+return G.entries.map(function(e){ return e.text;}).join("\n");
+}
+function storyForPrompt(){
+if (!G) return "";
+return G.entries.map(function(e){
+var who = e.who === "AI"? "AI": (e.who === "A"? G.names.A + "（方向性A）": G.names.B + "（方向性B）");
+return "" + e.text;
+}).join("\n");
+}
+
+/* ================= デモAI ================= */
+function snippet(text, n){
+var t = String(text || "").replace(/\s+/g,"");
+return t.length > n? t.slice(0, n): t;
+}
+var DEMO_MID = [
+"その言葉をきっかけに、場面は静かに動き出した。誰もが次の展開を予感しながらも、あえて口には出さなかった。やがて小さな偶然が重なり、物語は思いもよらない方向へと舵を切っていく。",
+"すると不思議なことが起きた。さっきまで噛み合わなかった出来事が、一本の糸でつながり始めたのだ。登場人物たちは戸惑いながらも、一歩ずつ核心へと近づいていく。",
+"その瞬間、空気が変わった。誰かの決断が、別の誰かの運命を大きく動かそうとしていた。まだ結末は見えない。だが、もう後戻りはできないところまで来ていた。",
+"やがて事態は思わぬ広がりを見せた。脇役だと思っていた人物が鍵を握り、隠されていた事情が少しずつ表に出てくる。読み手の予想は、気持ちよく裏切られていく。",
+"だが、そこで新たな問題が立ちはだかる。うまくいきかけた計画に、小さな綻びが生まれたのだ。それでも主人公たちは止まらない。次の一手が、流れを決めるはずだった。",
+"その出来事は、すべての始まりにすぎなかった。日常の裏側でうごめく思惑が交差し、物語の温度がじわりと上がっていく。次に誰がどう動くかで、景色は一変するだろう。"
+];
+var lastDemoMidIdx = -1;
+function demoAiMid(){
+var last = G.entries[G.entries.length - 1];
+var head = last? "「" + snippet(last.text, 14) + "」――。": "";
+var idx = rand(DEMO_MID.length);
+if (idx === lastDemoMidIdx){ idx = (idx + 1) % DEMO_MID.length; }
+lastDemoMidIdx = idx;
+return head + DEMO_MID[idx];
+}
+function demoAiFinal(){
+var endings = [
+"そして迎えた結末の日。積み重なってきた選択と偶然のすべてが一点に集まり、物語は静かに、しかし確かな手応えとともに幕を閉じた。始まりの場面を思い返せば、誰もが少しだけ違う景色の中に立っていた。もう元には戻れない。だが、それでいいのだと、最後の一文が告げていた。",
+"長い綱引きの果てに、物語はついに一つの形へと収束した。勝ち負けでは語れないものも確かにあったが、全体を貫く色は、はっきりと決まっていた。読み終えた者の胸に残るのは、あの最初の場面とはまるで違う空気だった。物語はここに完結する。",
+"最後の場面。すべての伏線が音を立てて噛み合い、物語は誰の予想とも少し違う、けれど一番しっくりくる場所へ着地した。登場人物たちはそれぞれの明日へ歩き出し、ページの外に静けさだけが残った。これが、この物語の結末である。"
+];
+return pick(endings);
+}
+function demoJudge(){
+var lenA = 0, lenB = 0;
+G.entries.forEach(function(e){
+if (e.who === "A") lenA += e.text.length;
+if (e.who === "B") lenB += e.text.length;
+});
+var total = Math.max(1, lenA + lenB);
+var pctA = Math.round(50 + ((lenA - lenB) / total) * 26 + (rand(13) - 6));
+if (pctA < 22) pctA = 22; if (pctA > 78) pctA = 78;
+var winner = pctA >= 50? "A": "B";
+var winDir = winner === "A"? G.dirA: G.dirB;
+var loseDir = winner === "A"? G.dirB: G.dirA;
+var reason = "完成した物語全体を通して読むと、「" + winDir + "」の色が場面の作りや言葉の選び方に繰り返し表れており、終盤の流れもその方向へ自然に収束しました。「" + loseDir + "」の要素も要所で効いていましたが、物語の背骨を最後まで握っていたのは「" + winDir + "」の側です。お題「" + G.theme + "」の前提も、その作風の中で最も活きる形で着地しました。";
+return { winner: winner, pctA: pctA, reason: reason};
+}
+
+/* ================= Gemini API ================= */
+function geminiCall(promptText){
+var model = settings.model || "gemini-2.5-flash-lite";
+var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+return fetch(url, {
+method: "POST",
+headers: { "Content-Type": "application/json", "x-goog-api-key": settings.apiKey },
+body: JSON.stringify({
+contents: [{ parts: [{ text: promptText}]}],
+generationConfig: { temperature: 0.9, maxOutputTokens: 1024}
+})
+}).then(function(res){
+if (!res.ok){ throw new Error("Gemini APIエラー（" + res.status + "）");}
+return res.json();
+}).then(function(json){
+var parts = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
+var text = parts? parts.map(function(p){ return p.text || "";}).join(""): "";
+if (!text) throw new Error("AIの応答が空でした");
+return text.trim();
+});
+}
+function promptMid(){
+return "あなたは2人対戦ゲーム「AI物語バトル」の続きを書くAIです。\n" +
+"お題：" + G.theme + "\n方向性A：" + G.dirA + "／方向性B：" + G.dirB + "\n" +
+"これまでの物語：\n" + storyForPrompt() + "\n\n" +
+"指示：直前の展開や文体を尊重して自然に続きを150〜250文字程度で書いてください。どちらか一方の方向性に露骨に肩入れしないこと。物語を完結させないこと。プレイヤーが置いた伏線は自然に拾うこと。本文のみを出力してください。";
+}
+function promptFinal(){
+return "あなたは2人対戦ゲーム「AI物語バトル」の最終ターンを担当するAIです。\n" +
+"お題：" + G.theme + "\n方向性A：" + G.dirA + "／方向性B：" + G.dirB + "\n" +
+"これまでの物語：\n" + storyForPrompt() + "\n\n" +
+"指示：これまでの伏線を回収しながら、物語を400文字程度で完結させてください。完結編の本文のみを出力してください（判定は別に行います）。";
+}
+function promptJudge(ending){
+return "あなたは小説対戦ゲームの判定AIです。完成した小説全体が、2つの方向性のどちらにどれだけ寄ったかを判定してください。\n" +
+"お題：" + G.theme + "\n方向性A：" + G.dirA + "\n方向性B：" + G.dirB + "\n" +
+"小説全文：\n" + storyForPrompt() + "\n" + ending + "\n\n" +
+"判定基準：最後の一文ではなく、物語全体の作風・流れ・伏線の積み重ねがどちらの方向性に寄ったか。\n" +
+"次のJSON形式のみで出力してください（説明文やコードフェンスは付けない）：\n" +
+"{\"winner\":\"AまたはB\",\"pctA\":方向性Aへの近さ(0〜100の整数),\"reason\":\"判定理由を日本語で2〜3文\"}";
+}
+function parseJudge(text, fallback){
+try {
+var m = String(text).match(/\{[\s\S]*\}/);
+if (!m) return fallback;
+var j = JSON.parse(m[0]);
+if (j.winner!== "A" && j.winner!== "B") return fallback;
+var pct = parseInt(j.pctA, 10);
+if (isNaN(pct)) pct = j.winner === "A"? 62: 38;
+if (pct < 1) pct = 1; if (pct > 99) pct = 99;
+if (j.winner === "A" && pct < 50) pct = 100 - pct;
+if (j.winner === "B" && pct > 50) pct = 100 - pct;
+return { winner: j.winner, pctA: pct, reason: String(j.reason || fallback.reason)};
+} catch(e){ return fallback;}
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms);});}
+
+/* AIターンを1つ実行する（ホスト／ローカル側でのみ呼ぶ） */
+function runAiTurn(){
+if (!G || currentTurn()!== "AI") return Promise.resolve();
+G.aiBusy = true; syncOut(); renderGame();
+var finalTurn = isFinalAiTurn();
+var work;
+if (settings.apiKey){
+if (finalTurn){
+work = geminiCall(promptFinal()).then(function(ending){
+return geminiCall(promptJudge(ending)).then(function(jtext){
+return { ending: ending, judge: parseJudge(jtext, demoJudge())};
+}).catch(function(){ return { ending: ending, judge: demoJudge()};});
+});
+} else {
+work = geminiCall(promptMid()).then(function(text){ return { text: text};});
+}
+} else {
+work = sleep(1100).then(function(){
+if (finalTurn){ return { ending: demoAiFinal(), judge: demoJudge()};}
+return { text: demoAiMid()};
+});
+}
+return work.then(function(out){
+G.aiBusy = false;
+if (finalTurn){
+G.entries.push({ who: "AI", text: out.ending, final: true});
+G.pos++;
+G.result = out.judge;
+G.phase = "finished";
+} else {
+G.entries.push({ who: "AI", text: out.text});
+G.pos++;
+}
+hideAiError();
+syncOut(); renderAll();
+}).catch(function(err){
+G.aiBusy = false;
+syncOut(); renderGame();
+showAiError("AIの生成に失敗しました：" + (err && err.message? err.message: err));
+throw err;
+});
+}
+
+/* プレイヤーの投稿を適用する（ホスト／ローカル側） */
+function applyPlayerSubmit(who, text){
+if (!G || G.phase!== "playing") return false;
+if (currentTurn()!== who) return false;
+text = String(text || "").trim();
+if (!text || text.length > 200) return false;
+G.entries.push({ who: who, text: text});
+G.pos++;
+syncOut(); renderAll();
+if (currentTurn() === "AI"){ runAiTurn().catch(function(){});}
+return true;
+}
+</script>
+
+<script>
+"use strict";
+/* ================= 同期トランスポート =================
+   本番（GitHub Pages公開版）：Firebase設定があれば Firestore で同期。
+   未設定時：同じブラウザの別タブ同士をつなぐデモ同期（BroadcastChannel）。 */
+function syncOut(){
+  if (transport && transport.sendState && G){ transport.sendState(G); }
+}
+function teardownTransport(){
+  if (transport && transport.close){ try { transport.close(); } catch(e){} }
+  transport = null;
+}
+
+/* --- デモ同期（BroadcastChannel） --- */
+function bcTransport(code, isHost){
+  var bc = ("BroadcastChannel" in window) ? new BroadcastChannel("ai-story-battle-" + code) : null;
+  var t = {
+    kind: "bc",
+    sendState: function(state){
+      if (isHost && bc){ bc.postMessage({ type: "state", state: state }); }
+    },
+    sendSubmit: function(text){
+      if (bc){ bc.postMessage({ type: "submit", who: myRole, text: text }); }
+    },
+    close: function(){ if (bc){ bc.close(); } }
+  };
+  if (bc){
+    bc.onmessage = function(ev){
+      var m = ev.data || {};
+      if (isHost){
+        if (m.type === "join"){
+          if (G && !G.joined.B){
+            G.joined.B = true; G.names.B = m.name || "プレイヤーB";
+            toast(G.names.B + "さんが参加しました");
+          }
+          t.sendState(G); renderLobby();
+        } else if (m.type === "hello"){
+          t.sendState(G);
+        } else if (m.type === "submit"){
+          if (G && applyPlayerSubmit(m.who, m.text)){ /* 適用済み */ }
+          else { t.sendState(G); }
+        }
+      } else {
+        if (m.type === "state" && m.state){
+          var wasPhase = G ? G.phase : "";
+          G = m.state;
+          if (G.phase === "playing" && wasPhase !== "playing"){ renderAll(); }
+          else if (G.phase === "finished"){ renderAll(); }
+          else { renderLobby(); if (G.phase === "playing") renderGame(); }
+        }
+      }
+    };
+  }
+  return t;
+}
+
+/* --- Firebase同期（設定がある場合のみSDKを読み込む） --- */
+var fbLoading = null;
+function loadFirebase(){
+  if (window.firebase && window.firebase.firestore) return Promise.resolve();
+  if (fbLoading) return fbLoading;
+  function loadScript(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = function(){ rej(new Error("Firebase SDKの読み込みに失敗しました")); };
+      document.head.appendChild(s);
+    });
+  }
+  fbLoading = loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js")
+    .then(function(){ return loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"); });
+  return fbLoading;
+}
+function fbTransport(code, isHost){
+  var db = window.firebase.firestore();
+  var ref = db.collection("rooms").doc(code);
+  var t = {
+    kind: "fb",
+    sendState: function(state){
+      if (isHost){ ref.set({ state: state, updatedAt: Date.now() }, { merge: true }).catch(function(){}); }
+    },
+    sendSubmit: function(text){
+      ref.set({ pendingSubmit: { who: myRole, text: text, at: Date.now() } }, { merge: true }).catch(function(){});
+    },
+    close: function(){ if (t._unsub) t._unsub(); }
+  };
+  t._unsub = ref.onSnapshot(function(snap){
+    if (!snap.exists) return;
+    var data = snap.data() || {};
+    if (isHost){
+      if (data.pendingSubmit && G){
+        var ps = data.pendingSubmit;
+        ref.set({ pendingSubmit: null }, { merge: true }).catch(function(){});
+        applyPlayerSubmit(ps.who, ps.text);
+      }
+      if (data.guestName && G && !G.joined.B){
+        G.joined.B = true; G.names.B = data.guestName;
+        toast(G.names.B + "さんが参加しました");
+        t.sendState(G); renderLobby();
+      }
+    } else if (data.state){
+      G = data.state;
+      renderAll();
+    }
+  }, function(){ /* 監視エラーは無視 */ });
+  if (!isHost){
+    ref.set({ guestName: G.names.B, guestJoinedAt: Date.now() }, { merge: true }).catch(function(){});
+  }
+  return t;
+}
+function makeTransport(code, isHost){
+  if (settings.fbConfig){
+    return loadFirebase().then(function(){
+      if (!window.firebase.apps || !window.firebase.apps.length){
+        window.firebase.initializeApp(settings.fbConfig);
+      }
+      transport = fbTransport(code, isHost);
+      return transport;
+    });
+  }
+  transport = bcTransport(code, isHost);
+  return Promise.resolve(transport);
+}
+
+/* ================= 描画 ================= */
+function renderLobby(){
+  if (!G) return;
+  $("room-code-display").textContent = G.code || "――――――";
+  $("setup-theme-text").textContent = G.theme || "（まだ決まっていません）";
+  $("setup-dir-a").textContent = G.dirA || "―";
+  $("setup-dir-b").textContent = G.dirB || "―";
+  $("setup-name-a").textContent = G.names.A || "プレイヤーA";
+  $("setup-name-b").textContent = G.names.B || "プレイヤーB";
+  var isHost = (G.mode === "local") || (myRole === "A");
+  var guestMode = (G.mode === "remote" && myRole === "B");
+  $("lobby-mode-label").textContent = G.mode === "local" ? "同じ端末で対戦" : (isHost ? "ホスト（赤コーナー）" : "ゲスト（青コーナー）");
+  $("room-info-card").style.display = G.mode === "remote" ? "" : "none";
+  var controls = ["theme-controls","dir-controls"];
+  controls.forEach(function(id){ $(id).style.display = guestMode ? "none" : ""; });
+  $("rounds-select").disabled = guestMode;
+  if ($("theme-manual-wrap").style.display !== "none" && !guestMode){
+    $("theme-manual").value = G.theme || "";
+  }
+  $("lobby-guest-note").style.display = guestMode ? "" : "none";
+  var startBtn = $("btn-start");
+  if (guestMode){
+    startBtn.style.display = "none";
+    $("lobby-waiting-text").textContent = "ホストの設定を同期中…開始までお待ちください";
+  } else {
+    startBtn.style.display = "";
+    if (G.mode === "remote"){
+      startBtn.disabled = !G.joined.B;
+      $("lobby-waiting-text").textContent = G.joined.B ? (G.names.B + "さんが参加しました。対戦を開始できます") : "相手の参加を待っています…（コードを伝えてください）";
+    } else {
+      startBtn.disabled = false;
+      $("lobby-waiting").style.display = "none";
+    }
+  }
+  if (G.mode === "remote") $("lobby-waiting").style.display = "";
+}
+function entryHtml(e){
+  var label = e.who === "AI" ? (e.final ? "AI ・ 完結" : "AI") :
+    (e.who === "A" ? "赤 ・ " + esc(G.names.A) : "青 ・ " + esc(G.names.B));
+  var cls = e.who === "AI" ? "ai" : (e.who === "A" ? "a" : "b");
+  return '<div class="entry ' + cls + '"><span class="who">' + label + '</span><div class="body">' + esc(e.text) + "</div></div>";
+}
+function renderGame(){
+  if (!G) return;
+  $("game-theme-text").textContent = G.theme;
+  $("game-dir-a").textContent = "赤：" + G.dirA + "（" + G.names.A + "）";
+  $("game-dir-b").textContent = "青：" + G.dirB + "（" + G.names.B + "）";
+  var list = $("story-list");
+  list.innerHTML = G.entries.length ? G.entries.map(entryHtml).join("") :
+    '<div class="entry ai"><span class="who">まもなく開始</span><div class="body">最初の文章がここに刻まれます。</div></div>';
+  var banner = $("turn-banner"), btext = $("turn-banner-text"), hand = $("turn-hand");
+  hand.textContent = "第" + Math.min(handNumber(), G.seq.length) + "手 / 全" + G.seq.length + "手";
+  var turn = currentTurn();
+  $("ai-writing").style.display = G.aiBusy ? "" : "none";
+  var myTurn = false;
+  if (G.phase !== "playing"){
+    banner.className = "turn-banner ai"; btext.textContent = "対戦は終了しました";
+  } else if (G.aiBusy || turn === "AI"){
+    banner.className = "turn-banner ai"; btext.textContent = "AIのターン ― 続きを書いています";
+  } else if (turn === "A" || turn === "B"){
+    var nm = turn === "A" ? G.names.A : G.names.B;
+    banner.className = "turn-banner " + (turn === "A" ? "a" : "b");
+    btext.textContent = (turn === "A" ? "赤コーナー " : "青コーナー ") + nm + "さんのターン";
+    myTurn = (G.mode === "local") || (myRole === turn);
+  }
+  $("composer").style.display = (myTurn && !G.aiBusy) ? "" : "none";
+  $("spectate").style.display = (!myTurn && G.phase === "playing" && !G.aiBusy) ? "" : "none";
+  if (myTurn){
+    $("composer-label").textContent = (turn === "A" ? G.names.A : G.names.B) + "さんの文章 ― 方向性" + turn + "「" + (turn === "A" ? G.dirA : G.dirB) + "」に染めよう（200文字以内）";
+  }
+  list.scrollTop = list.scrollHeight;
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function renderResult(){
+  if (!G || !G.result) return;
+  var r = G.result;
+  var winName = r.winner === "A" ? G.names.A : G.names.B;
+  var winDir = r.winner === "A" ? G.dirA : G.dirB;
+  var stamp = $("result-stamp");
+  stamp.textContent = (r.winner === "A" ? "赤" : "青") + "の勝ち";
+  stamp.className = "stamp" + (r.winner === "B" ? " blue" : "");
+  $("result-winner").textContent = winName + "さんの勝利";
+  $("result-dir-line").textContent = "決め手の作風：「" + winDir + "」";
+  $("tug-a").style.width = r.pctA + "%";
+  $("tug-a").textContent = r.pctA + "%";
+  $("tug-b").textContent = (100 - r.pctA) + "%";
+  $("tug-label-a").textContent = "赤 ・ " + G.dirA;
+  $("tug-label-b").textContent = "青 ・ " + G.dirB;
+  $("result-reason").textContent = r.reason;
+  $("result-theme-line").textContent = "お題：" + G.theme;
+  $("result-story").innerHTML = G.entries.map(entryHtml).join("");
+}
+function renderAll(){
+  if (!G) return;
+  if (G.phase === "finished"){ renderResult(); showScreen("result"); }
+  else if (G.phase === "playing"){ renderGame(); showScreen("game"); }
+  else { renderLobby(); if (!$("screen-lobby").classList.contains("active")) showScreen("lobby"); }
+}
+function showAiError(msg){
+  $("ai-error-text").textContent = msg;
+  $("ai-error-wrap").style.display = "";
+}
+function hideAiError(){ $("ai-error-wrap").style.display = "none"; }
+
+/* ================= 画面遷移・操作 ================= */
+function lobbyError(msg){
+  var e = $("lobby-error");
+  if (!msg){ e.style.display = "none"; return; }
+  e.textContent = msg; e.style.display = "";
+}
+function homeError(msg){
+  var e = $("home-error");
+  if (!msg){ e.style.display = "none"; return; }
+  e.textContent = msg; e.style.display = "";
+}
+function myName(){
+  var v = $("player-name").value.trim();
+  return v || "名無しの書き手";
+}
+function startSetup(mode, code, role, otherName){
+  G = newGameState(mode, code);
+  myRole = role;
+  if (mode === "local"){
+    G.names.A = myName(); G.names.B = "プレイヤーB";
+    G.joined.A = true; G.joined.B = true;
+  } else if (role === "A"){
+    G.names.A = myName(); G.joined.A = true;
+  } else {
+    G.names.B = myName(); G.joined.B = true;
+  }
+  if (otherName){ /* 参加側はホスト状態を受信して上書きされる */ }
+  drawTheme(); drawDirPair();
+  $("rounds-select").value = "3"; G.rounds = 3;
+  renderLobby(); showScreen("lobby");
+}
+
+function drawTheme(){
+  if (!G) return;
+  var t = pick(THEMES);
+  if (t === G.theme) t = pick(THEMES);
+  G.theme = t; syncOut(); renderLobby();
+}
+function drawDirPair(){
+  if (!G) return;
+  var p = pick(DIR_PAIRS);
+  G.dirA = p[0]; G.dirB = p[1];
+  $("dir-manual-a").value = p[0]; $("dir-manual-b").value = p[1];
+  syncOut(); renderLobby();
+}
+
+function beginGame(){
+  if (!G) return;
+  if (!G.theme){ lobbyError("お題を決めてください"); return; }
+  if (!G.dirA || !G.dirB){ lobbyError("方向性を決めてください"); return; }
+  if (G.mode === "remote" && myRole === "A" && !G.joined.B){ lobbyError("相手の参加を待ってください"); return; }
+  if (G.mode === "local"){
+    var bName = window.__localBName;
+    if (bName) G.names.B = bName;
+  }
+  lobbyError("");
+  G.rounds = parseInt($("rounds-select").value, 10) || 3;
+  G.seq = buildSeq(G.rounds);
+  G.pos = 0; G.entries = []; G.result = null; G.phase = "playing";
+  syncOut(); renderAll();
+}
+
+/* ================= イベント配線 ================= */
+document.addEventListener("DOMContentLoaded", function(){
+
+  /* 設定の反映 */
+  $("btn-save-settings").addEventListener("click", function(){
+    settings.apiKey = $("api-key").value.trim();
+    settings.model = $("api-model").value.trim() || "gemini-2.5-flash-lite";
+    var raw = $("fb-config").value.trim();
+    if (raw){
+      try { settings.fbConfig = JSON.parse(raw); }
+      catch(e){ settings.fbConfig = null; toast("Firebase設定のJSONが読み取れませんでした"); return; }
+    } else { settings.fbConfig = null; }
+    $("settings-saved").textContent = settings.apiKey ? "AI連携：Gemini使用" : "AI連携：デモモード";
+    toast("設定を反映しました");
+  });
+
+  /* ルーム作成 */
+  $("btn-create").addEventListener("click", function(){
+    homeError("");
+    var code = makeCode();
+    teardownTransport();
+    startSetup("remote", code, "A");
+    makeTransport(code, true).catch(function(err){ toast(err.message || "接続に失敗しました"); });
+  });
+
+  /* ルーム参加 */
+  $("btn-join").addEventListener("click", function(){
+    var code = $("join-code").value.trim().toUpperCase();
+    if (code.length !== 6){ homeError("6文字のルームコードを入力してください"); return; }
+    homeError("");
+    teardownTransport();
+    startSetup("remote", code, "B");
+    G.names.B = myName();
+    makeTransport(code, false).then(function(){
+      if (transport && transport.kind === "bc"){
+        var bc = new BroadcastChannel("ai-story-battle-" + code);
+        bc.postMessage({ type: "join", name: myName() });
+        setTimeout(function(){ bc.postMessage({ type: "hello" }); bc.close(); }, 300);
+        /* 以後の状態受信は transport 側のチャンネルで行う */
+      }
+    }).catch(function(err){ toast(err.message || "接続に失敗しました"); });
+  });
+
+  /* ローカル対戦 */
+  $("btn-local").addEventListener("click", function(){
+    homeError("");
+    teardownTransport();
+    startSetup("local", "", null);
+    renderLobby();
+    toast("青コーナーの名前は、対戦カードの「プレイヤーB」をタップすると変更できます");
+  });
+  /* ローカル時：B名をタップで編集 */
+  $("setup-name-b").addEventListener("click", function(){
+    if (!G || G.mode !== "local") return;
+    var cur = G.names.B || "";
+    var input = document.createElement("input");
+    input.type = "text"; input.value = cur; input.maxLength = 12;
+    input.style.cssText = "width:100%;padding:6px;font-size:15px;";
+    var parent = $("setup-name-b");
+    parent.textContent = ""; parent.appendChild(input);
+    input.focus();
+    input.addEventListener("blur", function(){
+      var v = input.value.trim() || "プレイヤーB";
+      G.names.B = v; window.__localBName = v; renderLobby();
+    });
+  });
+
+  /* ロビー操作 */
+  $("btn-draw-theme").addEventListener("click", drawTheme);
+  $("btn-draw-dir").addEventListener("click", drawDirPair);
+  $("btn-theme-manual-toggle").addEventListener("click", function(){
+    var w = $("theme-manual-wrap");
+    w.style.display = w.style.display === "none" ? "" : "none";
+    if (w.style.display !== "none"){ $("theme-manual").value = G.theme || ""; $("theme-manual").focus(); }
+  });
+  $("theme-manual").addEventListener("input", function(){
+    if (!G) return;
+    G.theme = $("theme-manual").value.trim();
+    $("setup-theme-text").textContent = G.theme || "（まだ決まっていません）";
+    syncOut();
+  });
+  $("btn-dir-manual-toggle").addEventListener("click", function(){
+    var w = $("dir-manual-wrap");
+    w.style.display = w.style.display === "none" ? "" : "none";
+  });
+  $("dir-manual-a").addEventListener("input", function(){ if (G){ G.dirA = $("dir-manual-a").value.trim(); $("setup-dir-a").textContent = G.dirA || "―"; syncOut(); } });
+  $("dir-manual-b").addEventListener("input", function(){ if (G){ G.dirB = $("dir-manual-b").value.trim(); $("setup-dir-b").textContent = G.dirB || "―"; syncOut(); } });
+  $("rounds-select").addEventListener("change", function(){
+    if (G){ G.rounds = parseInt($("rounds-select").value, 10) || 3; syncOut(); }
+  });
+  $("btn-start").addEventListener("click", beginGame);
+  $("btn-copy-code").addEventListener("click", function(){ if (G) copyText(G.code, "ルームコードをコピーしました"); });
+  $("btn-copy-invite").addEventListener("click", function(){
+    if (!G) return;
+    copyText("AI物語バトルで対戦しよう！ ルームコードは「" + G.code + "」だよ。参加画面でこのコードを入れてね（このページのURLの末尾に ?room=" + G.code + " を付けたリンクからも参加できます）。", "招待文をコピーしました");
+  });
+  $("btn-leave-lobby").addEventListener("click", function(){ teardownTransport(); G = null; showScreen("home"); });
+
+  /* ゲーム操作 */
+  $("story-input").addEventListener("input", function(){
+    $("char-count").textContent = String($("story-input").value.length);
+  });
+  $("btn-submit").addEventListener("click", function(){
+    if (!G) return;
+    var text = $("story-input").value.trim();
+    var ge = $("game-error");
+    if (!text){ ge.textContent = "文章を入力してください"; ge.style.display = ""; return; }
+    if (text.length > 200){ ge.textContent = "200文字以内にしてください"; ge.style.display = ""; return; }
+    ge.style.display = "none";
+    var turn = currentTurn();
+    if (G.mode === "remote" && myRole !== turn){
+      if (transport && transport.sendSubmit){ transport.sendSubmit(text); }
+    } else {
+      if (!applyPlayerSubmit(turn, text)){ toast("今はあなたのターンではありません"); return; }
+    }
+    $("story-input").value = ""; $("char-count").textContent = "0";
+    renderGame();
+  });
+  $("btn-retry-ai").addEventListener("click", function(){
+    hideAiError();
+    if (G && currentTurn() === "AI"){ runAiTurn().catch(function(){}); }
+  });
+  $("btn-quit-game").addEventListener("click", function(){ teardownTransport(); G = null; showScreen("home"); });
+
+  /* 結果操作 */
+  $("btn-copy-story").addEventListener("click", function(){
+    if (!G) return;
+    var full = "お題：" + G.theme + "\n方向性A（" + G.names.A + "）：" + G.dirA + " ／ 方向性B（" + G.names.B + "）：" + G.dirB + "\n\n" + storyText();
+    copyText(full, "物語をコピーしました");
+  });
+  $("btn-again").addEventListener("click", function(){
+    if (!G) return;
+    G.phase = "setup"; G.entries = []; G.result = null; G.seq = []; G.pos = 0;
+    drawTheme(); drawDirPair();
+    syncOut(); renderLobby(); showScreen("lobby");
+  });
+  $("btn-result-home").addEventListener("click", function(){ teardownTransport(); G = null; showScreen("home"); });
+
+  /* 招待リンク（?room=CODE）からの自動参加 */
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var room = params.get("room");
+    if (room && room.length === 6){
+      $("join-code").value = room.toUpperCase();
+      toast("招待リンクから開きました。名前を入れて「ルームに参加」を押してください");
+    }
+  } catch(e){ /* 検索パラメータが読めない環境では無視 */ }
+});
+</script>
+  </body>
+</html>
